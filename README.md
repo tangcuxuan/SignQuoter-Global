@@ -4,7 +4,7 @@
 
 Drag & drop a **PDF, AI, DXF, SVG, or image** (or press `Ctrl+V` to paste a screenshot), automatically detect individual letters/shapes with exact dimensions, and generate an instant **USD quote** in **Imperial (`in` / `ft`)** or **Metric (`mm` / `cm` / `m`)**.
 
-![SignQuoter Global Screenshot](docs/screenshot.png)
+![SignQuoter Global Live Quoting Demo](docs/demo_quote.jpg)
 
 ---
 
