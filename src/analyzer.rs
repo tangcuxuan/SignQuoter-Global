@@ -786,8 +786,8 @@ fn is_red_annotation(r: u8, g: u8, b: u8) -> bool {
     let rf = r as i32;
     let gf = g as i32;
     let bf = b as i32;
-    // 典型红色/品红尺寸标注线与红字 (如 103 mm)
-    rf > 130 && (rf - gf) > 45 && (rf - bf) > 45
+    // True red / magenta CAD dimension callouts — excludes warm orange/amber/gold signs
+    rf > 130 && (rf - gf) > 55 && (rf - bf) > 45 && (gf - bf) < 40
 }
 
 fn detect_boxes_from_rgba(
@@ -992,7 +992,37 @@ fn detect_boxes_from_rgba(
 
             let ox0 = ((sx as f64 / scale) as usize).min(w - 1);
             let oy0 = ((sy as f64 / scale) as usize).min(h - 1);
-            let (seed_r, seed_g, seed_b, _, _) = sample_rgba(ox0, oy0);
+            let (mut seed_r, mut seed_g, mut seed_b, _, mut seed_luma) = sample_rgba(ox0, oy0);
+            // Avoid seeding from a faint anti-aliased edge pixel on curved letters (e.g. top of 'S'):
+            // if a nearby foreground pixel has stronger contrast against the background, use it as seed.
+            let mut best_contrast = (seed_luma - bg_luma).abs();
+            for dy in 0..=2usize {
+                let py = sy + dy;
+                if py >= sh {
+                    continue;
+                }
+                for dx in -1isize..=1isize {
+                    let px_i = sx as isize + dx;
+                    if px_i < 0 || px_i >= sw as isize {
+                        continue;
+                    }
+                    let px = px_i as usize;
+                    if mask[py * sw + px] && !visited[py * sw + px] {
+                        let pox = ((px as f64 / scale) as usize).min(w - 1);
+                        let poy = ((py as f64 / scale) as usize).min(h - 1);
+                        let (pr, pg, pb, _, pl) = sample_rgba(pox, poy);
+                        let c = (pl - bg_luma).abs();
+                        if c > best_contrast {
+                            best_contrast = c;
+                            seed_r = pr;
+                            seed_g = pg;
+                            seed_b = pb;
+                            seed_luma = pl;
+                        }
+                    }
+                }
+            }
+            let _ = seed_luma;
             let color_split_tol_sq: i32 = 55 * 55 * 3;
 
             while head < queue.len() {
@@ -1054,6 +1084,11 @@ fn detect_boxes_from_rgba(
 
             let comp_w = (max_x - min_x + 1) as f64;
             let comp_h = (max_y - min_y + 1) as f64;
+
+            // Drop 1-2px anti-aliasing edge slivers that detach from curved letters
+            if comp_w.min(comp_h) <= 2.5 && pixel_count <= 45 {
+                continue;
+            }
 
             // 过滤极细辅助线/参考线/表格边框线
             if cfg.filter_thin_lines {

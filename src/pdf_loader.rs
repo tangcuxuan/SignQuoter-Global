@@ -262,7 +262,10 @@ impl<'a> Device<'a> for PureVectorCollectorDevice {
             }
             DrawMode::Stroke(sp) => {
                 // 过滤红色标注线与极细辅助线；保留粗非红色描边图形（例如 ® 的蓝色外圈）
-                let is_red = r > 130 && (r as i32 - g as i32) > 45 && (r as i32 - b as i32) > 45;
+                let is_red = r > 130
+                    && (r as i32 - g as i32) > 55
+                    && (r as i32 - b as i32) > 45
+                    && (g as i32 - b as i32) < 40;
                 let bb = tpath.bounding_box();
                 let w = bb.width();
                 let h = bb.height();
