@@ -1,0 +1,9 @@
+/target
+/dist
+/SignQuoter.exe
+/installer/app.exe.gz
+sign_quoter_global_config.json
+price_catalog_global.json
+*.log
+.DS_Store
+Thumbs.db
